@@ -188,6 +188,28 @@ describe("vLLM provider thinking composition", () => {
     },
   );
 
+  it.each(["compat", "model"] as const)(
+    "sends integer DeepSeek efforts mapped by %s as JSON numbers",
+    (source) => {
+      const mapping = { low: "25", medium: "50", high: "75" };
+      expect(
+        captureProviderPayload({
+          reasoning: "medium",
+          model: {
+            id: "deepseek-v4.1-flash",
+            ...(source === "model" ? { thinkingLevelMap: mapping } : {}),
+            compat: {
+              supportedReasoningEfforts: ["25", "50", "75"],
+              ...(source === "compat" ? { reasoningEffortMap: mapping } : {}),
+            },
+          },
+        }),
+      ).toEqual({
+        chat_template_kwargs: { thinking: true, enable_thinking: true, reasoning_effort: 50 },
+      });
+    },
+  );
+
   it("preserves explicit DeepSeek template kwargs over generated defaults", () => {
     expect(
       captureProviderPayload({
